@@ -1,0 +1,99 @@
+# ============================================================================
+# GATEWAY SCHEMA - Unified API
+# ============================================================================
+
+type Query {
+  # Catalog queries
+  products: [Product!]!
+  product(sku: String!, warehouseId: String!): Product
+  categories: [Category!]!
+  
+  # User queries
+  users: [User!]!
+  user(id: ID!): User
+  
+  # Order queries
+  orders: [Order!]!
+  order(id: ID!): Order
+  
+  # Aggregation queries
+  dashboard: Dashboard!
+  orderWithDetails(orderId: ID!): OrderWithDetails
+}
+
+# Types from Catalog Service
+type Product {
+  sku: String!
+  warehouseId: String!
+  name: String!
+  price: Float!
+  stock: Int!
+  weight: Float
+  category: Category
+}
+
+type Category {
+  id: ID!
+  name: String!
+  description: String
+}
+
+# Types from User Service
+type User {
+  id: ID!
+  name: String!
+  email: String!
+  address: Address
+}
+
+type Address {
+  street: String!
+  city: String!
+  country: String!
+  postalCode: String!
+}
+
+# Types from Order Service
+type Order {
+  id: ID!
+  userId: String!
+  totalAmount: Float!
+  status: OrderStatus!
+  items: [OrderItem!]!
+}
+
+type OrderItem {
+  sku: String!
+  warehouseId: String!
+  quantity: Int!
+  unitPrice: Float!
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+# Gateway aggregated types
+type Dashboard {
+  totalProducts: Int!
+  totalUsers: Int!
+  totalOrders: Int!
+  recentOrders: [Order!]!
+  topProducts: [Product!]!
+}
+
+type OrderWithDetails {
+  order: Order!
+  customer: User!
+  itemsWithProducts: [OrderItemWithProduct!]!
+}
+
+type OrderItemWithProduct {
+  quantity: Int!
+  unitPrice: Float!
+  product: Product!
+}

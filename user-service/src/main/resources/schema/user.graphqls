@@ -1,0 +1,59 @@
+# ============================================================================
+# FEDERATION 2.0 - Import directives
+# ============================================================================
+extend schema @link(
+  url: "https://specs.apollo.dev/federation/v2.3"
+  import: ["@key", "@external", "@extends", "@requires", "@provides", "@shareable", "@override", "@inaccessible"]
+)
+
+# ============================================================================
+# USER SERVICE SCHEMA - Federation Entity Owner
+# ============================================================================
+# This service OWNS: User, Address
+# This service EXTENDS: Order (from order-service)
+# ============================================================================
+
+type Query {
+  users: [User!]!
+  user(id: ID!): User
+  userByEmail(email: String!): User
+}
+
+# ----------------------------------------------------------------------------
+# User entity - owned by this service
+# @key with simple 'id' field
+# ----------------------------------------------------------------------------
+type User @key(fields: "id") {
+  id: ID!
+  email: String!
+  name: String!
+  phone: String
+  address: Address
+  createdAt: String!
+  isActive: Boolean!
+  
+  # ============================================================================
+  # CONCEPT: @inaccessible
+  # Internal field - not exposed to clients but available to other services
+  # ============================================================================
+  internalCreditScore: Int @inaccessible
+  internalLoyaltyTier: String @inaccessible
+  
+  recentOrders: [Order!]
+}
+
+type Address {
+  street: String!
+  city: String!
+  state: String!
+  zipCode: String!
+  country: String!
+}
+
+# Extending Order from order-service
+type Order @key(fields: "id") @extends {
+  id: ID! @external
+  
+  isPremiumUserOrder: Boolean
+  shippingAddress: Address
+}

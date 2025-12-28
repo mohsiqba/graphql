@@ -1,0 +1,73 @@
+# ============================================================================
+# FEDERATION 2.0 - Import directives
+# ============================================================================
+extend schema @link(
+  url: "https://specs.apollo.dev/federation/v2.3"
+  import: ["@key", "@external", "@extends", "@requires", "@provides", "@shareable", "@override", "@inaccessible"]
+)
+
+# ============================================================================
+# CATALOG SERVICE SCHEMA - Federation Entity Owner
+# ============================================================================
+# This service OWNS: Product, Category, Warehouse
+# ============================================================================
+
+type Query {
+  products: [Product!]!
+  product(id: ID!): Product
+  productBySku(sku: String!, warehouseId: String!): Product
+  categories: [Category!]!
+  category(id: ID!): Category
+}
+
+# ----------------------------------------------------------------------------
+# CONCEPT: @key - Entity Identity (Simple + Composite + Multiple)
+# CONCEPT: @shareable - Multiple services can resolve this field
+# CONCEPT: @inaccessible - Hidden from public API
+# ----------------------------------------------------------------------------
+type Product @key(fields: "id") @key(fields: "sku warehouseId") {
+  id: ID!
+  sku: String!
+  warehouseId: String!
+  name: String!
+  description: String
+  
+  # ============================================================================
+  # CONCEPT: @shareable
+  # This field can be resolved by BOTH catalog-service AND order-service
+  # The gateway can choose which service to call based on the query plan
+  # ============================================================================
+  price: Float! @shareable
+  
+  weight: Float!
+  
+  # ============================================================================
+  # CONCEPT: @inaccessible
+  # These fields are for INTERNAL use only - hidden from client API
+  # Other federated services can still access them, but clients cannot
+  # ============================================================================
+  internalCostPrice: Float! @inaccessible
+  internalSupplierId: String! @inaccessible
+  
+  # Stock is owned by catalog initially, but will be @override by inventory
+  stock: Int!
+  
+  category: Category
+}
+
+# Simple single-field key
+type Category @key(fields: "id") {
+  id: ID!
+  name: String!
+  description: String
+  products: [Product!]!
+}
+
+# Multiple @key - Alternative lookup methods
+type Warehouse @key(fields: "id") @key(fields: "code") {
+  id: ID!
+  code: String!
+  name: String!
+  location: String!
+  capacity: Int!
+}

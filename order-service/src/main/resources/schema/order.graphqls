@@ -1,0 +1,99 @@
+# ============================================================================
+# FEDERATION 2.0 - Import directives
+# ============================================================================
+extend schema @link(
+  url: "https://specs.apollo.dev/federation/v2.3"
+  import: ["@key", "@external", "@extends", "@requires", "@provides", "@shareable", "@override", "@inaccessible"]
+)
+
+# ============================================================================
+# ORDER SERVICE SCHEMA - Federation with @extends, @external, @requires
+# ============================================================================
+# This service OWNS: Order, OrderItem
+# This service EXTENDS: Product (from catalog-service), User (from user-service)
+# ============================================================================
+
+type Query {
+  orders: [Order!]!
+  order(id: ID!): Order
+  ordersByUser(userId: ID!): [Order!]!
+}
+
+# ----------------------------------------------------------------------------
+# Order entity - owned by this service
+# ----------------------------------------------------------------------------
+type Order @key(fields: "id") {
+  id: ID!
+  userId: String!
+  items: [OrderItem!]!
+  totalAmount: Float!
+  status: OrderStatus!
+  createdAt: String!
+  
+  user: User
+}
+
+type OrderItem {
+  id: ID!
+  productId: String!
+  sku: String!
+  warehouseId: String!
+  quantity: Int!
+  unitPrice: Float!
+  
+  product: Product
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+# ----------------------------------------------------------------------------
+# CONCEPT: @extends + @shareable + @override
+# 
+# Product is OWNED by catalog-service. We extend it here to:
+# 1. Reference it in OrderItem.product
+# 2. Add order-specific fields (shippingEstimate, purchaseCount)
+# 3. Demonstrate @shareable (price can be resolved here too)
+# 4. Demonstrate @override (we take over 'stock' from catalog)
+# ----------------------------------------------------------------------------
+type Product @key(fields: "id") @extends {
+  # @external - These fields are defined in catalog-service
+  id: ID! @external
+  weight: Float! @external
+  
+  # ============================================================================
+  # CONCEPT: @shareable
+  # Both catalog-service AND order-service can resolve 'price'
+  # Order-service might return a discounted price based on order context
+  # ============================================================================
+  price: Float! @shareable
+  
+  # ============================================================================
+  # CONCEPT: @override
+  # Order-service TAKES OVER 'stock' from catalog-service
+  # This is useful during migrations - gradually move field ownership
+  # The gateway will now route 'stock' queries to order-service
+  # ============================================================================
+  stock: Int! @override(from: "catalog")
+  
+  # @requires - shippingEstimate needs 'weight' from catalog-service
+  shippingEstimate: String @requires(fields: "weight")
+  
+  # Order-specific fields
+  purchaseCount: Int
+  lastOrderedAt: String
+}
+
+# Extending User from user-service
+type User @key(fields: "id") @extends {
+  id: ID! @external
+  
+  totalOrders: Int
+  totalSpent: Float
+}

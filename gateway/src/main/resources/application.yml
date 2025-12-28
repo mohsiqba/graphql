@@ -1,0 +1,16 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: graphql-gateway
+
+# Subgraph service URLs
+subgraph:
+  services:
+    catalog:
+      url: http://localhost:8081/graphql
+    user:
+      url: http://localhost:8082/graphql
+    order:
+      url: http://localhost:8083/graphql
